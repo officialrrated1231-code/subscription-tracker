@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Subscription tracker</title>
+<meta name="description" content="Bills, subscriptions, totals and due dates">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2b3a8c"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Bills">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/180.png"><link rel="icon" href="icons/192.png">
+<style>
+@font-face{font-family:"Barlow";font-weight:400;font-display:swap;src:url(fonts/barlow-400.woff2) format("woff2")}
+@font-face{font-family:"Barlow";font-weight:500;font-display:swap;src:url(fonts/barlow-500.woff2) format("woff2")}
+@font-face{font-family:"Barlow";font-weight:600;font-display:swap;src:url(fonts/barlow-600.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:600;font-display:swap;src:url(fonts/barlow-condensed-600.woff2) format("woff2")}
+/* light, then dark by system setting, then dark by the viewer's choice */
+:root{color-scheme:light;--bg:#fff;--ink:#14211f;--dim:#565c60;--line:#d8dcdd;--band:#2b3a8c;--sun:#ffd84a;--red:#bd2a17;--fill:#2b3a8c;--soft:#eef0f1}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#10131f;--ink:#f1f0f2;--dim:#b3b1b6;--line:#ffffff2b;--band:#1a2357;--red:#ff8a75;--fill:#a3b1ff;--soft:#ffffff14}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#10131f;--ink:#f1f0f2;--dim:#b3b1b6;--line:#ffffff2b;--band:#1a2357;--red:#ff8a75;--fill:#a3b1ff;--soft:#ffffff14}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+h1,h2,h3,p{margin:0}h2{font:600 26px/1.1 "Barlow Condensed",sans-serif}h3{font-size:17px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
+.in{max-width:1000px;margin:auto;padding-left:max(16px,4vw,env(safe-area-inset-left,0px));padding-right:max(16px,4vw,env(safe-area-inset-right,0px))}
+.big{font:600 clamp(48px,14vw,84px)/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:44px;border:0;border-radius:8px;padding:0 16px;font-weight:600;cursor:pointer;background:var(--soft)}
+.go{background:var(--sun);color:#14211f}.bad{color:var(--red)}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.dim{color:var(--dim)}.row{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{background:var(--band);color:#fff;padding-block:calc(18px + env(safe-area-inset-top,0px)) 26px}
+.mark{width:44px;height:44px;flex:none}
+header h1{display:flex;align-items:center;gap:12px;font:600 22px/1.2 "Barlow Condensed",sans-serif}
+header section{padding-top:18px;min-height:190px;display:flex;flex-direction:column;justify-content:center;gap:12px}
+header p{color:#ffffffd9;max-width:60ch}
+</style>
+<header><div class="in">
+<h1><svg class="mark" viewBox="0 0 100 100" aria-hidden="true"><rect x="12" y="18" width="76" height="70" rx="10" fill="#fff"/><path fill="#ffd84a" d="M12 38V28q0-10 10-10h56q10 0 10 10v10z"/><path stroke="#fff" stroke-width="8" stroke-linecap="round" d="M31 11v14M69 11v14"/><path fill="none" stroke="var(--band)" stroke-width="6.5" stroke-linecap="round" d="M64 57a15 15 0 1 0 1 10"/><path fill="var(--band)" d="M71 46v16H55z"/></svg>Subscription tracker</h1>
+<section><div class="big" id="bbig"></div><p id="billline"></p><div><button class="go" data-new="subs">Add a bill</button></div></section>
+</div></header>
+<style>
+main{padding-top:26px}footer{border-top:1px solid var(--line);margin-top:34px;padding-top:16px}main section{display:grid;gap:14px}
+.list{border-top:1px solid var(--line)}
+.it{border-bottom:1px solid var(--line);padding:14px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;align-items:start}
+.it .num{font:600 24px/1.1 "Barlow Condensed",sans-serif;text-align:right;font-variant-numeric:tabular-nums}
+.it .full{grid-column:1/-1}.it p{overflow-wrap:anywhere}
+.acts{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.empty{background:var(--soft);border-radius:10px;padding:22px}
+select.sort{height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 10px}
+#msg{background:var(--soft);border-radius:10px;padding:14px 16px;margin-bottom:18px}
+</style>
+<main class="in">
+<p id="msg" role="status">Loading your saved entries…</p>
+<section><div class="row"><h2>Next up</h2><select class="sort" id="bsort" aria-label="Sort bills"><option value="date">By date</option><option value="cost">By cost</option></select></div><div id="subs"></div></section>
+<footer class="row"><p class="dim">Saved on this device only. Back up now and then.</p><div class="row"><button id="bk">Back up</button><button id="rs">Restore</button><input id="rf" type="file" accept=".json,application/json" hidden></div></footer>
+</main>
+<style>
+dialog{border:0;border-radius:14px;padding:0;width:min(520px,calc(100vw - 24px));max-height:88dvh;background:var(--bg);color:var(--ink);overflow:auto}dialog::backdrop{background:#0009}
+form{padding:20px;display:grid;gap:14px}label{display:grid;gap:4px;font-weight:600}label small{font-weight:400;font-size:14px;color:var(--dim)}
+form input,form select,form textarea{width:100%;min-height:46px;border:1px solid var(--dim);border-radius:8px;padding:8px 12px;background:var(--bg);font-weight:400;-webkit-appearance:none;appearance:none}
+#toast{position:fixed;inset:auto 16px calc(20px + env(safe-area-inset-bottom,0px));margin:auto;max-width:460px;z-index:9;background:var(--ink);color:var(--bg);border-radius:10px;padding:8px 8px 8px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px}
+#toast button{background:transparent;color:inherit;text-decoration:underline}
+</style>
+<dialog id="dlg" aria-labelledby="ft"><form id="f" novalidate><h2 id="ft"></h2><div id="ff" style="display:grid;gap:14px"></div><p id="ferr" class="bad" role="alert" hidden></p><div class="row"><button type="button" id="fdel" class="bad">Delete</button><span style="flex:1"></span><button type="button" id="fx">Cancel</button><button class="go" id="fs">Save</button></div></form></dialog>
+<div id="toast" role="status" hidden><span id="tt"></span><button id="tu">Undo</button></div>
+<script>{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const COL=['subs'];
+const D=Object.fromEntries(COL.map(c=>[c,[]])),seen={};
+let db=null,open=null,undo=null,tm;
+const pad=n=>String(n).padStart(2,'0'),iso=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`,today=()=>iso(new Date());
+const dt=s=>{const[a,b,c]=String(s).split('-').map(Number);return new Date(a,b-1,c)};
+const days=s=>Math.round((dt(s)-dt(today()))/864e5);
+const addM=(s,n)=>{const d=dt(s),x=new Date(d.getFullYear(),d.getMonth()+n,1);x.setDate(Math.min(d.getDate(),new Date(x.getFullYear(),x.getMonth()+1,0).getDate()));return iso(x)};
+const nice=s=>dt(s).toLocaleDateString('en-US',{month:'short',day:'numeric',...(dt(s).getFullYear()!==new Date().getFullYear()&&{year:'numeric'})});
+const usd=n=>Number(n).toLocaleString('en-US',{style:'currency',currency:'USD'}),num=n=>Number(n).toLocaleString('en-US');
+const has=v=>v!==''&&v!=null&&!isNaN(v);
+const when=n=>n===0?'today':n===1?'tomorrow':n<0?`${-n} day${n===-1?'':'s'} ago`:`in ${n} days`;
+const CY={week:['Weekly',52/12],month:['Monthly',1],quarter:['Every 3 months',1/3],half:['Every 6 months',1/6],year:['Yearly',1/12]};
+const next=b=>{const t=today();if(b.next>=t)return b.next;if(b.cycle==='week'){const d=dt(b.next);d.setDate(d.getDate()+Math.ceil(-days(b.next)/7)*7);return iso(d)}
+ const st={month:1,quarter:3,half:6,year:12}[b.cycle]||1;let k=1,x;while((x=addM(b.next,st*k))<t&&k<2000)k++;return x};
+const F={
+ subs:{t:'Bill or subscription',f:[['name','Name','text',1],['amount','Amount','money',1],['cycle','How often','cycle',1],['next','Next due date','date',1],['notes','Notes','area',0,'Which card, how to cancel']]}
+};
+const byId=(c,id)=>D[c].find(x=>x.id===id);
+const edit=(c,id,x='')=>`<div class="acts">${x}<button data-edit="${c}" data-id="${esc(id)}">Edit</button></div>`;
+const list=(c,rows,empty)=>$(c).innerHTML=rows.length?`<div class="list">${rows.join('')}</div>`:`<div class="empty">${empty}</div>`;
+function draw(){
+ const r=D.subs.map(b=>({...b,nx:next(b),mo:b.amount*(CY[b.cycle]||CY.month)[1]})),on=r.filter(b=>!b.off),t=on.reduce((s,b)=>s+b.mo,0),wk=on.filter(b=>days(b.nx)<=7);
+ r.sort((a,b)=>!!a.off-!!b.off||($('bsort').value==='cost'?b.mo-a.mo:a.nx.localeCompare(b.nx)));
+ $('bbig').textContent=usd(t);
+ $('billline').textContent=on.length?`Average per month, or ${usd(t*12)} a year. ${wk.length?`${usd(wk.reduce((s,b)=>s+ +b.amount,0))} due in the next 7 days.`:'Nothing due in the next 7 days.'}`:'A month. Add each bill once and the due dates roll forward by themselves.';
+ list('subs',r.map(b=>`<div class="it"${b.off?' style="opacity:.65"':''}><div><h3>${esc(b.name)}</h3><p class="${!b.off&&days(b.nx)<=3?'bad':'dim'}">${b.off?'Canceled':`${nice(b.nx)}, ${when(days(b.nx))}`}</p></div><div><p class="num">${usd(b.amount)}</p><p class="dim" style="text-align:right">${(CY[b.cycle]||CY.month)[0]}</p></div>${b.notes?`<p class="full dim">${esc(b.notes)}</p>`:''}${edit('subs',b.id,`<button data-off="${esc(b.id)}">${b.off?'Resume':'Mark canceled'}</button>`)}</div>`),'No bills yet. Start with the ones that charge you automatically.')}
+function toast(t,u){$('tt').textContent=t;undo=u;$('tu').hidden=!u;$('toast').hidden=false;clearTimeout(tm);tm=setTimeout(()=>$('toast').hidden=true,7000)}
+const say=t=>{$('msg').hidden=!t;$('msg').textContent=t||''};
+const clean=({id,...x})=>x;
+async function put(c,id,x){if(!db)throw 0;await db.doc(`${c}/${id}`).set(x)}
+function form(kind,id=null,v={},draft){
+ if(!db||COL.some(c=>!seen[c])){toast('Saved entries haven’t loaded, so nothing can be added yet.');return}
+ const s=F[kind];open={kind,id};$('ft').textContent=(id?'Edit ':'New ')+s.t.toLowerCase();$('ferr').hidden=true;$('fdel').hidden=!id;$('fs').disabled=false;
+ $('ff').innerHTML=s.f.map(([k,l,t,req,h])=>{const a=`id="f-${k}" name="${k}"`,x=esc(v[k]);
+  return`<label for="f-${k}">${l}${h?`<small>${h}</small>`:''}${t==='area'?`<textarea ${a} rows="2">${x}</textarea>`:t==='cycle'?`<select ${a}>${Object.entries(CY).map(([o,n])=>`<option value="${o}"${(v[k]||'month')===o?' selected':''}>${n[0]}</option>`).join('')}</select>`:`<input ${a} value="${x}" ${t==='number'?'inputmode="numeric"':t==='money'?'inputmode="decimal" placeholder="0.00"':t==='date'?'type="date"':t==='url'?'inputmode="url" autocapitalize="off"':''}>`}</label>`}).join('');
+ $('dlg').showModal()}
+const vals=()=>Object.fromEntries(F[open.kind].f.map(([k])=>[k,$('f-'+k).value.trim()]));
+const fail=(t,k)=>{$('ferr').textContent=t;$('ferr').hidden=false;$('fs').disabled=false;if(k)$('f-'+k).focus()};
+$('f').addEventListener('submit',async e=>{e.preventDefault();if($('fs').disabled)return;
+ const{kind,id}=open,v=vals();
+ for(const[k,l,t,req]of F[kind].f){if(req&&!v[k])return fail(`${l} is needed.`,k);if(v[k]&&(t==='number'||t==='money')){const n=+v[k].replace(/[$,\s]/g,'');if(!isFinite(n)||n<0)return fail(`${l} should be a number.`,k);v[k]=t==='number'?Math.round(n):n}}
+ $('fs').disabled=true;
+ try{
+  {const old=id&&byId(kind,id);await put(kind,id||Date.now().toString(36)+Math.random().toString(36).slice(2,7),{...(old?clean(old):{at:Date.now()}),...v})}
+  $('dlg').close();toast('Saved.')
+ }catch{fail('That didn’t save. Check your connection and try again.')}});
+$('fx').onclick=()=>$('dlg').close();$('dlg').addEventListener('close',()=>open=null);
+$('fdel').onclick=async()=>{const{kind,id}=open,x=clean(byId(kind,id)||{});try{await db.doc(`${kind}/${id}`).delete();$('dlg').close();toast('Deleted.',()=>put(kind,id,x))}catch{fail('That didn’t delete. Try again.')}};
+$('tu').onclick=async()=>{const u=undo;$('toast').hidden=true;try{await u()}catch{toast('Undo didn’t work. Try again.',u)}};
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.new)form(d.new,null,{});
+ else if(d.edit)form(d.edit,d.id,byId(d.edit,d.id));
+ else if(d.off){const x=clean(byId('subs',d.off));try{await put('subs',d.off,{...x,off:!x.off});toast(x.off?'Resumed.':'Marked canceled here. Cancel with the company too.',()=>put('subs',d.off,x))}catch{toast('That didn’t save. Try again.')}}});
+$('bsort').addEventListener('change',draw);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)draw()});
+// Everything is kept on this device only, under one key.
+const KEY='subscription-tracker',mem={},subs={};
+const readAll=()=>{const o=JSON.parse(localStorage.getItem(KEY)||'{}');for(const k in mem)delete mem[k];Object.assign(mem,o)};
+const writeAll=()=>localStorage.setItem(KEY,JSON.stringify(mem));
+const push=c=>subs[c]?.({docs:Object.keys(mem).filter(k=>k.startsWith(c+'/')).map(k=>({id:k.slice(c.length+1),data:()=>mem[k]}))});
+const change=(p,v)=>{readAll();if(v)mem[p]=v;else delete mem[p];writeAll();push(p.split('/')[0])};
+const local={doc:p=>({set:async v=>change(p,v),delete:async()=>change(p)}),collection:c=>({onSnapshot(f){subs[c]=f;push(c)}})};
+function start(){
+ draw();
+ try{readAll();writeAll()}catch{say('Saved entries can’t be read on this device. Turn off private browsing, then reopen the app.');return}
+ db=local;for(const c of COL)db.collection(c).onSnapshot(n=>{D[c]=n.docs.map(x=>({...x.data(),id:x.id}));seen[c]=1;draw()});
+ say('');navigator.storage?.persist?.().catch(()=>{})
+}
+addEventListener('storage',e=>{if(e.key===KEY&&db){readAll();COL.forEach(push)}});
+$('bk').onclick=async()=>{
+ const f=new File([JSON.stringify({app:KEY,saved:today(),data:mem},null,1)],`${KEY}-backup-${today()}.json`,{type:'application/json'});
+ if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]})}catch(e){if(e.name!=='AbortError')toast('The backup couldn’t be shared. Try again.')}return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000)};
+$('rs').onclick=()=>$('rf').click();
+$('rf').onchange=async()=>{const f=$('rf').files[0];$('rf').value='';if(!f||!db)return;
+ try{const j=JSON.parse(await f.text());if(j.app!==KEY||!j.data||typeof j.data!=='object')throw 0;
+  const ok=Object.entries(j.data).filter(([k,v])=>/^[a-z]+\/[\w-]+$/.test(k)&&COL.includes(k.split('/')[0])&&v&&typeof v==='object');
+  readAll();const old={...mem};Object.assign(mem,Object.fromEntries(ok));writeAll();COL.forEach(push);
+  toast(`Restored ${ok.length} entr${ok.length===1?'y':'ies'}.`,async()=>{for(const k in mem)delete mem[k];Object.assign(mem,old);writeAll();COL.forEach(push)})
+ }catch{toast(`That isn’t a backup from this app.`)}};
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+start();
+}</script></body></html>
