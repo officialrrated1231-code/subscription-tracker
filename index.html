@@ -29,14 +29,17 @@ button{min-height:44px;border:0;border-radius:8px;padding:0 16px;font-weight:600
 </style></head><body>
 <style>
 header{background:var(--band);color:#fff;padding-block:calc(18px + env(safe-area-inset-top,0px)) 26px}
+.gear{margin-left:auto;background:#ffffff26;color:#fff;width:44px;padding:0;display:grid;place-items:center;flex:none}.gear svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.set{padding:20px;display:grid;gap:16px}.set h3{border-top:1px solid var(--line);padding-top:16px}.set input:not([type=checkbox]),.set select{width:100%;min-height:46px;border:1px solid var(--dim);border-radius:8px;padding:8px 12px;background:var(--bg);font-weight:400}
+.tick{display:flex;gap:12px;align-items:start}.tick input{width:24px;height:24px;flex:none;accent-color:var(--fill);margin:0}
 .mark{width:44px;height:44px;flex:none}
 header h1{display:flex;align-items:center;gap:12px;font:600 22px/1.2 "Barlow Condensed",sans-serif}
 header section{padding-top:18px;min-height:190px;display:flex;flex-direction:column;justify-content:center;gap:12px}
 header p{color:#ffffffd9;max-width:60ch}
 </style>
 <header><div class="in">
-<h1><svg class="mark" viewBox="0 0 100 100" aria-hidden="true"><rect x="12" y="18" width="76" height="70" rx="10" fill="#fff"/><path fill="#ffd84a" d="M12 38V28q0-10 10-10h56q10 0 10 10v10z"/><path stroke="#fff" stroke-width="8" stroke-linecap="round" d="M31 11v14M69 11v14"/><path fill="none" stroke="var(--band)" stroke-width="6.5" stroke-linecap="round" d="M64 57a15 15 0 1 0 1 10"/><path fill="var(--band)" d="M71 46v16H55z"/></svg>Subscription tracker</h1>
-<section><div class="big" id="bbig"></div><p id="billline"></p><div><button class="go" data-new="subs">Add a bill</button></div></section>
+<h1><svg class="mark" viewBox="0 0 100 100" aria-hidden="true"><rect x="12" y="18" width="76" height="70" rx="10" fill="#fff"/><path fill="#ffd84a" d="M12 38V28q0-10 10-10h56q10 0 10 10v10z"/><path stroke="#fff" stroke-width="8" stroke-linecap="round" d="M31 11v14M69 11v14"/><path fill="none" stroke="var(--band)" stroke-width="6.5" stroke-linecap="round" d="M64 57a15 15 0 1 0 1 10"/><path fill="var(--band)" d="M71 46v16H55z"/></svg>Subscription tracker<button class="gear" id="gear" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button></h1>
+<section><div class="big" id="bbig"></div><p id="billline"></p><div><button class="go" data-new="subs">Add a bill</button> <button id="cal" style="background:#ffffff26;color:#fff" hidden></button></div></section>
 </div></header>
 <style>
 main{padding-top:26px}footer{border-top:1px solid var(--line);margin-top:34px;padding-top:16px}main section{display:grid;gap:14px}
@@ -52,7 +55,7 @@ select.sort{height:44px;border:1px solid var(--line);border-radius:8px;backgroun
 <main class="in">
 <p id="msg" role="status">Loading your saved entries…</p>
 <section><div class="row"><h2>Next up</h2><select class="sort" id="bsort" aria-label="Sort bills"><option value="date">By date</option><option value="cost">By cost</option></select></div><div id="subs"></div></section>
-<footer class="row"><p class="dim">Saved on this device only. Back up now and then.</p><div class="row"><button id="bk">Back up</button><button id="rs">Restore</button><input id="rf" type="file" accept=".json,application/json" hidden></div></footer>
+<footer><p class="dim">Saved on this device only. Back up from Settings now and then.</p></footer>
 </main>
 <style>
 dialog{border:0;border-radius:14px;padding:0;width:min(520px,calc(100vw - 24px));max-height:88dvh;background:var(--bg);color:var(--ink);overflow:auto}dialog::backdrop{background:#0009}
@@ -62,11 +65,20 @@ form input,form select,form textarea{width:100%;min-height:46px;border:1px solid
 #toast button{background:transparent;color:inherit;text-decoration:underline}
 </style>
 <dialog id="dlg" aria-labelledby="ft"><form id="f" novalidate><h2 id="ft"></h2><div id="ff" style="display:grid;gap:14px"></div><p id="ferr" class="bad" role="alert" hidden></p><div class="row"><button type="button" id="fdel" class="bad">Delete</button><span style="flex:1"></span><button type="button" id="fx">Cancel</button><button class="go" id="fs">Save</button></div></form></dialog>
+<dialog id="sd" aria-labelledby="st"><div class="set"><div class="row"><h2 id="st">Settings</h2><button type="button" class="go" id="sx">Done</button></div><p id="sm" role="status" class="bad" hidden></p>
+<label for="s-theme">Appearance<select id="s-theme" data-cfg="theme"><option value="auto">Match my phone</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+<h3>Alerts</h3><p class="dim">Alerts go into your phone’s Calendar app, so they reach you even when this app is closed.</p><label for="s-lead">Alert me<select id="s-lead" data-cfg="lead"><option value="0">On the due date</option><option value="1">1 day before</option><option value="2">2 days before</option><option value="3">3 days before</option><option value="7">1 week before</option></select></label>
+<label for="s-time">At<input id="s-time" data-cfg="time" type="time"></label>
+<p class="dim">Changing these affects alerts you add from now on. Delete the old ones in Calendar.</p><div class="row" style="justify-content:flex-start"><button type="button" id="calall">Send every bill again</button><button type="button" id="calshare">Share alerts file</button></div>
+<label class="tick" for="s-badge"><input type="checkbox" id="s-badge" data-cfg="badge"><span>Show a count on the app icon<small style="display:block">Bills due soon. It updates when you open the app.</small></span></label>
+<label for="s-cur">Currency<small>Changes the symbol only. Amounts are not converted.</small><select id="s-cur" data-cfg="cur"><option value="USD">US dollar</option><option value="CAD">Canadian dollar</option><option value="MXN">Mexican peso</option><option value="EUR">Euro</option><option value="GBP">British pound</option><option value="AUD">Australian dollar</option></select></label>
+<h3>Your data</h3><p class="dim">Entries stay on this device. Deleting the app can erase them. <span id="bkd"></span></p>
+<div class="row" style="justify-content:flex-start"><button type="button" id="bk">Back up</button><button type="button" id="rs">Restore</button><button type="button" id="er" class="bad">Erase all entries</button><input id="rf" type="file" accept=".json,application/json" hidden></div></div></dialog>
 <div id="toast" role="status" hidden><span id="tt"></span><button id="tu">Undo</button></div>
 <script>{
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const COL=['subs'];
+const COL=['subs','cfg'];
 const D=Object.fromEntries(COL.map(c=>[c,[]])),seen={};
 let db=null,open=null,undo=null,tm;
 const pad=n=>String(n).padStart(2,'0'),iso=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`,today=()=>iso(new Date());
@@ -74,7 +86,7 @@ const dt=s=>{const[a,b,c]=String(s).split('-').map(Number);return new Date(a,b-1
 const days=s=>Math.round((dt(s)-dt(today()))/864e5);
 const addM=(s,n)=>{const d=dt(s),x=new Date(d.getFullYear(),d.getMonth()+n,1);x.setDate(Math.min(d.getDate(),new Date(x.getFullYear(),x.getMonth()+1,0).getDate()));return iso(x)};
 const nice=s=>dt(s).toLocaleDateString('en-US',{month:'short',day:'numeric',...(dt(s).getFullYear()!==new Date().getFullYear()&&{year:'numeric'})});
-const usd=n=>Number(n).toLocaleString('en-US',{style:'currency',currency:'USD'}),num=n=>Number(n).toLocaleString('en-US');
+const usd=n=>Number(n).toLocaleString('en-US',{style:'currency',currency:cfg().cur}),num=n=>Number(n).toLocaleString('en-US');
 const has=v=>v!==''&&v!=null&&!isNaN(v);
 const when=n=>n===0?'today':n===1?'tomorrow':n<0?`${-n} day${n===-1?'':'s'} ago`:`in ${n} days`;
 const CY={week:['Weekly',52/12],month:['Monthly',1],quarter:['Every 3 months',1/3],half:['Every 6 months',1/6],year:['Yearly',1/12]};
@@ -91,7 +103,8 @@ function draw(){
  r.sort((a,b)=>!!a.off-!!b.off||($('bsort').value==='cost'?b.mo-a.mo:a.nx.localeCompare(b.nx)));
  $('bbig').textContent=usd(t);
  $('billline').textContent=on.length?`Average per month, or ${usd(t*12)} a year. ${wk.length?`${usd(wk.reduce((s,b)=>s+ +b.amount,0))} due in the next 7 days.`:'Nothing due in the next 7 days.'}`:'A month. Add each bill once and the due dates roll forward by themselves.';
- list('subs',r.map(b=>`<div class="it"${b.off?' style="opacity:.65"':''}><div><h3>${esc(b.name)}</h3><p class="${!b.off&&days(b.nx)<=3?'bad':'dim'}">${b.off?'Canceled':`${nice(b.nx)}, ${when(days(b.nx))}`}</p></div><div><p class="num">${usd(b.amount)}</p><p class="dim" style="text-align:right">${(CY[b.cycle]||CY.month)[0]}</p></div>${b.notes?`<p class="full dim">${esc(b.notes)}</p>`:''}${edit('subs',b.id,`<button data-off="${esc(b.id)}">${b.off?'Resume':'Mark canceled'}</button>`)}</div>`),'No bills yet. Start with the ones that charge you automatically.')}
+ const nw=fresh().length;$('cal').hidden=!nw;$('cal').textContent=`Add ${nw} alert${nw===1?'':'s'} to Calendar`;
+ list('subs',r.map(b=>`<div class="it"${b.off?' style="opacity:.65"':''}><div><h3>${esc(b.name)}</h3><p class="${!b.off&&days(b.nx)<=+cfg().lead?'bad':'dim'}">${b.off?'Canceled':`${nice(b.nx)}, ${when(days(b.nx))}`}</p></div><div><p class="num">${usd(b.amount)}</p><p class="dim" style="text-align:right">${(CY[b.cycle]||CY.month)[0]}</p></div>${b.notes?`<p class="full dim">${esc(b.notes)}</p>`:''}${edit('subs',b.id,`<button data-off="${esc(b.id)}">${b.off?'Resume':'Mark canceled'}</button>`)}</div>`),'No bills yet. Start with the ones that charge you automatically.')}
 function toast(t,u){$('tt').textContent=t;undo=u;$('tu').hidden=!u;$('toast').hidden=false;clearTimeout(tm);tm=setTimeout(()=>$('toast').hidden=true,7000)}
 const say=t=>{$('msg').hidden=!t;$('msg').textContent=t||''};
 const clean=({id,...x})=>x;
@@ -120,7 +133,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
  else if(d.edit)form(d.edit,d.id,byId(d.edit,d.id));
  else if(d.off){const x=clean(byId('subs',d.off));try{await put('subs',d.off,{...x,off:!x.off});toast(x.off?'Resumed.':'Marked canceled here. Cancel with the company too.',()=>put('subs',d.off,x))}catch{toast('That didn’t save. Try again.')}}});
 $('bsort').addEventListener('change',draw);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)draw()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){look();draw()}});
 // Everything is kept on this device only, under one key.
 const KEY='subscription-tracker',mem={},subs={};
 const readAll=()=>{const o=JSON.parse(localStorage.getItem(KEY)||'{}');for(const k in mem)delete mem[k];Object.assign(mem,o)};
@@ -128,19 +141,48 @@ const writeAll=()=>localStorage.setItem(KEY,JSON.stringify(mem));
 const push=c=>subs[c]?.({docs:Object.keys(mem).filter(k=>k.startsWith(c+'/')).map(k=>({id:k.slice(c.length+1),data:()=>mem[k]}))});
 const change=(p,v)=>{readAll();if(v)mem[p]=v;else delete mem[p];writeAll();push(p.split('/')[0])};
 const local={doc:p=>({set:async v=>change(p,v),delete:async()=>change(p)}),collection:c=>({onSnapshot(f){subs[c]=f;push(c)}})};
+const DEF={'theme': 'auto', 'lead': '3', 'time': '09:00', 'badge': false, 'cur': 'USD'},cfg=()=>({...DEF,...clean(byId('cfg','app')||{})});
+const note=t=>{$('sm').textContent=t;$('sm').hidden=!t};
+function look(){const c=cfg(),r=document.documentElement;c.theme==='auto'?delete r.dataset.theme:r.dataset.theme=c.theme;
+ if(navigator.setAppBadge){const n=c.badge?D.subs.filter(b=>!b.off&&days(next(b))<=+c.lead).length:0;(n?navigator.setAppBadge(n):navigator.clearAppBadge()).catch(()=>{})}}
+function openSet(){const c=cfg();document.querySelectorAll('[data-cfg]').forEach(e=>e.type==='checkbox'?e.checked=!!c[e.dataset.cfg]:e.value=c[e.dataset.cfg]);
+ note('');$('bkd').textContent=c.backup?`Last backup ${nice(c.backup)}.`:'No backup yet.';$('er').textContent='Erase all entries';$('sd').showModal()}
+const setCfg=async x=>{try{await put('cfg','app',{...cfg(),...x});return true}catch{note('That didn’t save. Try again.')}};
+$('gear').onclick=()=>db?openSet():toast('Saved entries haven’t loaded yet.');$('sx').onclick=()=>$('sd').close();
+$('sd').addEventListener('change',async e=>{const k=e.target.dataset.cfg;if(!k)return;note('');let v=e.target.type==='checkbox'?e.target.checked:e.target.value;
+ if(k==='badge'&&v){const ok=navigator.setAppBadge&&'Notification'in window&&await Notification.requestPermission().catch(()=>'')==='granted';if(!ok){e.target.checked=false;return note('The count needs the app on your Home Screen and notifications allowed for it in iPhone Settings.')}}
+ if(v==='')v=e.target.value=DEF[k];await setCfg({[k]:v})});
+let armed;$('er').onclick=()=>{if($('er').textContent!=='Tap again to erase'){$('er').textContent='Tap again to erase';clearTimeout(armed);armed=setTimeout(()=>$('er').textContent='Erase all entries',4000);return}
+ clearTimeout(armed);try{readAll();const old={...mem};for(const k in mem)if(!k.startsWith('cfg/'))delete mem[k];writeAll();COL.forEach(push);$('sd').close();toast('All entries erased.',async()=>{readAll();Object.assign(mem,old);writeAll();COL.forEach(push)})}catch{note('That didn’t work. Try again.')}};
+// Alerts: a calendar file with one repeating event per bill. The phone's Calendar app does the alerting.
+const bare=b=>[b.name,b.amount,b.cycle,b.next].join('|');
+const live=()=>D.subs.filter(b=>!b.off),fresh=()=>live().filter(b=>b.cal!==bare(b));
+const ie=s=>String(s).replace(/\\/g,'\\\\').replace(/\r?\n/g,'\\n').replace(/[,;]/g,'\\$&');
+const rule=b=>{const a=dt(b.next),d=a.getDate(),run=n=>Array.from({length:n-27},(_,i)=>28+i).join(',');
+ if(b.cycle==='week')return'FREQ=WEEKLY';if(b.cycle==='year')return'FREQ=YEARLY'+(a.getMonth()===1&&d===29?';BYMONTH=2;BYMONTHDAY=28,29;BYSETPOS=-1':'');
+ return`FREQ=MONTHLY;INTERVAL=${{quarter:3,half:6}[b.cycle]||1}`+(d>28?`;BYMONTHDAY=${run(d)};BYSETPOS=-1`:'')};
+function ics(bs){const c=cfg(),now=new Date().toISOString().replace(/[-:]|\.\d+/g,''),t=c.time.replace(':','')+'00';
+ return['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Subscription tracker//EN','CALSCALE:GREGORIAN',...bs.flatMap(b=>['BEGIN:VEVENT',`UID:${b.id}@subscription-tracker`,`DTSTAMP:${now}`,`DTSTART:${next(b).replace(/-/g,'')}T${t}`,'DURATION:PT15M',`RRULE:${rule(b)}`,`SUMMARY:${ie(`${b.name} due, ${usd(b.amount)}`)}`,...(b.notes?[`DESCRIPTION:${ie(b.notes)}`]:[]),'TRANSP:TRANSPARENT','BEGIN:VALARM','ACTION:DISPLAY',`DESCRIPTION:${ie(`${b.name}: ${usd(b.amount)}`)}`,`TRIGGER:-P${+c.lead}D`,'END:VALARM','END:VEVENT']),'END:VCALENDAR',''].map(l=>[...l].reduce((o,ch)=>{const w=new TextEncoder().encode(ch).length;if(o.n+w>74){o.s+='\r\n ';o.n=1}o.s+=ch;o.n+=w;return o},{s:'',n:0}).s).join('\r\n')}
+const calFile=bs=>new File([ics(bs)],'bill-alerts.ics',{type:'text/calendar'});
+async function sent(bs){for(const b of bs)await put('subs',b.id,{...clean(byId('subs',b.id)),cal:bare(b)})}
+async function toCal(bs){if(!bs.length)return toast('Add a bill first.');$('sd').close();const a=document.createElement('a');a.href=URL.createObjectURL(calFile(bs));a.download='bill-alerts.ics';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+ try{await sent(bs)}catch{}toast('Now choose Add in Calendar to finish.')}
+$('cal').onclick=()=>toCal(fresh());$('calall').onclick=()=>toCal(live());
+$('calshare').onclick=async()=>{const bs=live(),f=calFile(bs);if(!bs.length)return note('Add a bill first.');if(!navigator.canShare?.({files:[f]}))return note('This browser can’t share files. Use Send every bill again.');
+ try{await navigator.share({files:[f]});await sent(bs)}catch(e){if(e.name!=='AbortError')note('The file couldn’t be shared. Try again.')}};
 function start(){
  draw();
  try{readAll();writeAll()}catch{say('Saved entries can’t be read on this device. Turn off private browsing, then reopen the app.');return}
- db=local;for(const c of COL)db.collection(c).onSnapshot(n=>{D[c]=n.docs.map(x=>({...x.data(),id:x.id}));seen[c]=1;draw()});
+ db=local;for(const c of COL)db.collection(c).onSnapshot(n=>{D[c]=n.docs.map(x=>({...x.data(),id:x.id}));seen[c]=1;look();draw()});
  say('');navigator.storage?.persist?.().catch(()=>{})
 }
 addEventListener('storage',e=>{if(e.key===KEY&&db){readAll();COL.forEach(push)}});
-$('bk').onclick=async()=>{
+$('bk').onclick=async()=>{const done=async()=>{await setCfg({backup:today()});$('bkd').textContent='Backed up today.'};
  const f=new File([JSON.stringify({app:KEY,saved:today(),data:mem},null,1)],`${KEY}-backup-${today()}.json`,{type:'application/json'});
- if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]})}catch(e){if(e.name!=='AbortError')toast('The backup couldn’t be shared. Try again.')}return}
- const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000)};
+ if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});await done()}catch(e){if(e.name!=='AbortError')note('The backup couldn’t be shared. Try again.')}return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000);await done()};
 $('rs').onclick=()=>$('rf').click();
-$('rf').onchange=async()=>{const f=$('rf').files[0];$('rf').value='';if(!f||!db)return;
+$('rf').onchange=async()=>{const f=$('rf').files[0];$('rf').value='';if(!f||!db)return;$('sd').close();
  try{const j=JSON.parse(await f.text());if(j.app!==KEY||!j.data||typeof j.data!=='object')throw 0;
   const ok=Object.entries(j.data).filter(([k,v])=>/^[a-z]+\/[\w-]+$/.test(k)&&COL.includes(k.split('/')[0])&&v&&typeof v==='object');
   readAll();const old={...mem};Object.assign(mem,Object.fromEntries(ok));writeAll();COL.forEach(push);
